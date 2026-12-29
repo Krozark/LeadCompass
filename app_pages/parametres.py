@@ -20,6 +20,12 @@ from leadcompass.llm.claude_cli import ClaudeCLIError
 from leadcompass.llm.registry import configured_backends, default_backend_name, get_backend
 from leadcompass.tasks.profile_generation import generate_profile_from_folders
 
+
+def _cell_text(value: object) -> str:
+    """Texte d'une cellule de tableau ; une cellule laissée vide (None ou NaN) donne une chaîne vide."""
+    return str(value).strip() if pd.notna(value) else ""
+
+
 st.title("Paramètres")
 
 # ── Modèles IA ────────────────────────────────────────────────────────────────
@@ -113,7 +119,7 @@ if profile_llm is None:
 
 if st.button("Analyser les dossiers", icon=":material/folder_open:", disabled=profile_llm is None):
     raw_folders = [
-        (str(row["chemin"]).strip(), str(row["description"]).strip() if pd.notna(row["description"]) else "")
+        (str(row["chemin"]).strip(), _cell_text(row["description"]))
         for _, row in edited_folders.iterrows()
         if str(row["chemin"]).strip()
     ]
@@ -210,12 +216,12 @@ if submitted:
     ]
     personas = [
         Persona(
-            str(row["name"]).strip(),
-            str(row["description"] or "").strip(),
-            str(row["search_guide"] or "").strip(),
+            _cell_text(row["name"]),
+            _cell_text(row["description"]),
+            _cell_text(row["search_guide"]),
         )
         for _, row in edited_personas.iterrows()
-        if str(row["name"]).strip()
+        if _cell_text(row["name"])
     ]
     criteria = [
         ScoringCriterion(str(row["name"]).strip(), str(row["description"]).strip(), float(row["weight"]))
